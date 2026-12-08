@@ -513,8 +513,7 @@ static void setupWeb() {
         if (settings.password[0] && !r->authenticate("admin", settings.password)) return;
         if (index == 0) {
           lastActivity = millis();
-          boostUntil = millis() + 10UL * 60UL * 1000UL;
-          WiFi.setSleepMode(WIFI_NONE_SLEEP);
+          boostUntil = millis() + 10UL * 60UL * 1000UL;  // loop() turns Wi-Fi sleep off
           Update.runAsync(true);
           uint32_t maxSpace = (ESP.getFreeSketchSpace() - 0x1000) & 0xFFFFF000;
           if (!Update.begin(maxSpace, U_FLASH)) Update.printError(Serial);
