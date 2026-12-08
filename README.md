@@ -137,19 +137,16 @@ A **static IP** and a router DTIM of 3 can cut idle current further.
 
 ## 6. Releasing a new version
 
-GitHub Actions builds the firmware on every push. To publish a release and update the web flasher:
+Releases are automatic. Every push to `main` makes GitHub Actions:
 
-```bash
-git tag v1.1.0
-```
+1. Build the firmware.
+2. Number it: the `VERSION` file holds the major.minor number (e.g. `1.1`), and each push adds the next patch number, giving `v1.1.0`, `v1.1.1` and so on.
+3. Publish a GitHub release with `firmware.bin` and `version.txt`. Devices then show **Install v1.1.x** on their Device tab.
+4. Redeploy the web flasher to GitHub Pages.
 
-```bash
-git push origin v1.1.0
-```
+To start a new minor or major version, change `VERSION` (e.g. to `1.2`). To push without releasing, put `[skip release]` in the commit message. Pull requests are only built.
 
-The workflow attaches `firmware.bin` and `version.txt` to a GitHub release, which devices use for *Install latest*, and redeploys the web flasher to GitHub Pages.
-
-One-time setup: in the repo go to **Settings → Pages → Build and deployment → Source: GitHub Actions**.
+One-time setup: **Settings → Pages → Source: GitHub Actions**.
 
 ---
 
