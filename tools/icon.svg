@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Full-bleed square: phones apply their own rounded mask. Artwork stays in the central 60% safe zone. -->
+  <rect width="512" height="512" fill="#0F1115"/>
+  <circle cx="256" cy="256" r="150" fill="#FFB547"/>
+  <circle cx="256" cy="256" r="150" fill="none" stroke="#FFB547" stroke-opacity=".22" stroke-width="44"/>
+  <g fill="none" stroke="#2A1A00" stroke-width="26" stroke-linecap="round">
+    <path d="M256 168v86"/>
+    <path d="M200 196a86 86 0 1 0 112 0"/>
+  </g>
+</svg>

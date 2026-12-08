@@ -18,6 +18,7 @@
 
 #include "settings.h"
 #include "version.h"
+#include "icons.h"
 #include "web_page.h"
 #include "wifi_setup.h"
 
@@ -73,6 +74,13 @@ static String hostName;
 static bool relayOn = false;
 static uint32_t relayOnAt = 0;
 static bool pulseActive = false;
+
+// One-off "on for N minutes" timer from the timer buttons.
+static bool timerActive = false;
+static uint32_t timerStartedAt = 0;
+static uint32_t timerDurationMs = 0;
+static uint16_t timerMinutes = 0;      // what was asked for, so the UI can highlight its button
+static bool timerUntilSchedule = false;
 static uint32_t pulseStartedAt = 0;
 
 static uint32_t lastActivity = 0;
@@ -81,6 +89,7 @@ static bool boosting = false;
 
 static volatile int8_t pendingAlexa = -1;  // set from async callback, handled in loop()
 static volatile int8_t pendingRelay = -1;  // 0 off, 1 on, 2 toggle
+static volatile int32_t pendingTimerMin = -1;  // >0 = minutes, 0 = until the schedule's off time
 static volatile bool pendingGithubCheck = false;
 static volatile bool pendingGithubInstall = false;
 static volatile bool pendingWifiReset = false;
@@ -88,6 +97,7 @@ static uint32_t rebootAt = 0;
 
 static String githubStatus = "";
 static String githubLatest = "";
+static volatile int githubProgress = -1;  // 0-100 while installing from GitHub
 static float batteryVolts = NAN;
 static int lastScheduleState = -1;
 
@@ -116,6 +126,7 @@ static bool loadLastState() {
 }
 
 static void setRelay(bool on, const char *source) {
+  if (!on) timerActive = false;
   if (on && settings.pulseMs > 0) {
     // Momentary mode: close the contact briefly, then release.
     relayWrite(true);
@@ -236,6 +247,28 @@ static void handleSchedule() {
   }
 }
 
+// minutes > 0: run for that long. minutes == 0: run until the schedule's off time.
+static void startTimer(int32_t minutes) {
+  uint32_t seconds;
+  timerUntilSchedule = minutes == 0;
+  if (timerUntilSchedule) {
+    if (!timeValid()) return;
+    time_t now = time(nullptr);
+    tm t;
+    localtime_r(&now, &t);
+    int32_t nowS = t.tm_hour * 3600 + t.tm_min * 60 + t.tm_sec;
+    int32_t d = (int32_t)settings.offMinute * 60 - nowS;
+    if (d <= 0) d += 86400;
+    seconds = d;
+  } else {
+    seconds = (uint32_t)minutes * 60;
+  }
+  timerMinutes = timerUntilSchedule ? 0 : minutes;
+  timerStartedAt = millis();
+  timerDurationMs = seconds * 1000UL;
+  timerActive = true;
+}
+
 // ---------------------------------------------------------------------------
 // Wi-Fi power mode
 // ---------------------------------------------------------------------------
@@ -293,11 +326,15 @@ static void githubInstall() {
   client.setInsecure();
   ESPhttpUpdate.setFollowRedirects(HTTPC_FORCE_FOLLOW_REDIRECTS);
   ESPhttpUpdate.rebootOnUpdate(true);
+  githubProgress = 0;
+  ESPhttpUpdate.onProgress([](int cur, int total) { githubProgress = total > 0 ? (int)((int64_t)cur * 100 / total) : 0; });
   t_httpUpdate_return r = ESPhttpUpdate.update(client, githubAssetUrl("firmware.bin"));
   if (r == HTTP_UPDATE_FAILED) {
     githubStatus = "Update failed: " + ESPhttpUpdate.getLastErrorString();
+    githubProgress = -1;
   } else if (r == HTTP_UPDATE_NO_UPDATES) {
     githubStatus = "No update";
+    githubProgress = -1;
   }
 }
 
@@ -362,6 +399,30 @@ static String statusJson() {
   j += ",\"heap\":" + String(ESP.getFreeHeap());
   j += ",\"boost\":" + String(boosting ? (boostUntil - millis()) / 1000 : 0);
   j += ",\"github\":\"" + jsonEscape(githubStatus) + "\"";
+  j += ",\"ghProgress\":" + String(githubProgress);
+  j += ",\"ghEnabled\":" + String(settings.githubUpdates ? "true" : "false");
+  j += ",\"alexa\":" + String(settings.alexaEnabled ? "true" : "false");
+  j += ",\"powerMode\":" + String(settings.powerMode);
+  j += ",\"pulseMs\":" + String(settings.pulseMs);
+  // Seconds the relay has been on (for "On since 16:30").
+  j += ",\"onFor\":" + String(relayOn && !pulseActive ? (millis() - relayOnAt) / 1000 : 0);
+  uint32_t left = 0;
+  if (timerActive) {
+    uint32_t done = millis() - timerStartedAt;
+    left = done < timerDurationMs ? (timerDurationMs - done + 999) / 1000 : 0;
+  }
+  j += ",\"timer\":{\"active\":" + String(timerActive ? "true" : "false") + ",\"left\":" + String(left) +
+       ",\"min\":" + String(timerMinutes) + ",\"sched\":" + String(timerUntilSchedule ? "true" : "false") + "}";
+  int nowMin = -1;
+  if (timeValid()) {
+    time_t now = time(nullptr);
+    tm t;
+    localtime_r(&now, &t);
+    nowMin = t.tm_hour * 60 + t.tm_min;
+  }
+  j += ",\"sched\":{\"enabled\":" + String(scheduleActive() ? "true" : "false") + ",\"on\":" + String(settings.onMinute) +
+       ",\"off\":" + String(settings.offMinute) + ",\"now\":" + String(nowMin) +
+       ",\"sleep\":" + String(settings.sleepWhenOff && settings.deepSleepWired ? "true" : "false") + "}";
   j += "}";
   return j;
 }
@@ -443,6 +504,28 @@ static void setupWeb() {
     r->send(res);
   });
 
+  // Home-screen icon + manifest. Public on purpose: phones fetch these without credentials.
+  auto icon = [](const uint8_t *data, size_t len) {
+    return [data, len](AsyncWebServerRequest *r) {
+      AsyncWebServerResponse *res = r->beginResponse(200, "image/png", data, len);
+      res->addHeader("Cache-Control", "max-age=604800");
+      r->send(res);
+    };
+  };
+  server.on("/icon-180.png", HTTP_GET, icon(ICON_180, sizeof(ICON_180)));
+  server.on("/apple-touch-icon.png", HTTP_GET, icon(ICON_180, sizeof(ICON_180)));
+  server.on("/icon-192.png", HTTP_GET, icon(ICON_192, sizeof(ICON_192)));
+  server.on("/icon-512.png", HTTP_GET, icon(ICON_512, sizeof(ICON_512)));
+  server.on("/manifest.webmanifest", HTTP_GET, [](AsyncWebServerRequest *r) {
+    String name = jsonEscape(settings.deviceName);
+    String m = "{\"name\":\"" + name + "\",\"short_name\":\"" + name +
+               "\",\"start_url\":\"/\",\"display\":\"standalone\",\"background_color\":\"#0F1115\","
+               "\"theme_color\":\"#0F1115\",\"icons\":["
+               "{\"src\":\"/icon-192.png\",\"sizes\":\"192x192\",\"type\":\"image/png\",\"purpose\":\"any maskable\"},"
+               "{\"src\":\"/icon-512.png\",\"sizes\":\"512x512\",\"type\":\"image/png\",\"purpose\":\"any maskable\"}]}";
+    r->send(200, "application/manifest+json", m);
+  });
+
   server.on("/rest/status", HTTP_GET, [](AsyncWebServerRequest *r) {
     if (!checkAuth(r)) return;
     r->send(200, "application/json", statusJson());
@@ -451,6 +534,12 @@ static void setupWeb() {
   server.on("/rest/relay", HTTP_POST, [](AsyncWebServerRequest *r) {
     if (!checkAuth(r)) return;
     String st = param(r, "state", "toggle");
+    // Optional timer: minutes=N (1-1440), or until=schedule (off at the schedule's off time).
+    if (st == "on" && param(r, "until") == "schedule") {
+      pendingTimerMin = 0;
+    } else if (st == "on" && param(r, "minutes").length()) {
+      pendingTimerMin = constrain(param(r, "minutes").toInt(), 1, 1440);
+    }
     pendingRelay = st == "on" ? 1 : st == "off" ? 0 : 2;
     r->send(200, "application/json", "{\"ok\":true}");
   });
@@ -657,8 +746,12 @@ void loop() {
   }
   if (pendingRelay >= 0) {
     bool on = pendingRelay == 2 ? !relayOn : pendingRelay == 1;
+    int32_t timerMin = pendingTimerMin;
     pendingRelay = -1;
+    pendingTimerMin = -1;
     setRelay(on, "web");
+    timerActive = false;
+    if (on && timerMin >= 0 && settings.pulseMs == 0) startTimer(timerMin);
   }
 
   // Momentary (pulse) mode.
@@ -667,6 +760,11 @@ void loop() {
     relayWrite(false);
     relayOn = false;
     if (settings.alexaEnabled) fauxmo.setState((unsigned char)0, false, (unsigned char)0);
+  }
+
+  // "On for N minutes" timer.
+  if (timerActive && relayOn && millis() - timerStartedAt >= timerDurationMs) {
+    setRelay(false, "timer");
   }
 
   // Auto-off timer.
