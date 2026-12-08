@@ -101,7 +101,7 @@ details summary{cursor:pointer;color:var(--tx2);font-size:14px;padding:12px 0}
 <!-- ============ SETTINGS ============ -->
 <section class="view" id="v-settings">
 <header style="justify-content:flex-start"><a class="ib" href="#control" aria-label="Back"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></a><h1>Settings</h1></header>
-<form id="cfg" style="padding-bottom:84px" onsubmit="return save(event)" oninput="dirty()" onchange="dirty()">
+<form id="cfg" novalidate style="padding-bottom:84px" onsubmit="return save(event)" oninput="dirty()" onchange="dirty()">
 <h2>Device</h2><div class="list">
 <label class="li col"><span class="k">Name · also what you say to Alexa</span><input class="fld" name="deviceName" maxlength="32" required></label>
 <label class="li col"><span class="k">Password (user “admin”)</span><input class="fld" name="password" type="password" maxlength="32" autocomplete="new-password"></label>
@@ -110,7 +110,7 @@ details summary{cursor:pointer;color:var(--tx2);font-size:14px;padding:12px 0}
 
 <h2>What it switches</h2><div class="list">
 <div class="li col"><span class="k">Output</span><div class="seg" data-name="mode"><button type="button" data-v="switch">Switch</button><button type="button" data-v="pulse">Pulse</button></div><span class="xs" id="modeHint"></span></div>
-<label class="li" id="pulseRow"><span class="lb">Pulse length<span>How long the contact closes</span></span><span style="display:flex;align-items:center;gap:6px"><input class="fld" name="pulseMs" type="number" min="50" max="60000" style="width:96px;text-align:right">ms</span></label>
+<label class="li" id="pulseRow"><span class="lb">Pulse length<span>How long the contact closes</span></span><span style="display:flex;align-items:center;gap:6px"><input class="fld" name="pulseMs" type="number" min="0" max="60000" style="width:96px;text-align:right">ms</span></label>
 <label class="li">Pin<select class="fld" name="relayPin" style="width:150px"><option value="12">D6 (GPIO12)</option><option value="13">D7 (GPIO13)</option><option value="14">D5 (GPIO14)</option><option value="5">D1 (GPIO5)</option><option value="4">D2 (GPIO4)</option><option value="16">D0 (GPIO16)</option></select></label>
 <label class="li"><span class="lb">Inverted signal<span>Tick if it’s on when it should be off</span></span><input type="checkbox" class="sw" name="relayActiveLow"></label>
 <div class="li col"><span class="k">After a power cut</span><div class="seg" data-name="powerOnState"><button type="button" data-v="0">Off</button><button type="button" data-v="1">On</button><button type="button" data-v="2">As before</button></div></div>
@@ -278,7 +278,9 @@ async function loadCfg(){
  F.tzSel.value=TZ.some(t=>t[1]==cfg.tz)?cfg.tz:'';$('#tzRow').style.display=F.tzSel.value?'none':'';
  segSet('mode',cfg.pulseMs>0?'pulse':'switch');segSet('powerOnState',cfg.powerOnState);pmSet(cfg.powerMode);modeUi();
  snap=JSON.stringify(values());dirty()}
-async function save(e){e.preventDefault();const r=await post('/rest/config',values());
+async function save(e){e.preventDefault();
+ if(!F.deviceName.value.trim()){toast('Give the device a name');F.deviceName.focus();return}
+ let r;try{r=await post('/rest/config',values())}catch(err){toast('Could not reach the device – try again');return}
  if(r.ok){toast('Saved – restarting…');$('#savebar').classList.remove('on');cfg=null;setTimeout(()=>{loadCfg();refresh()},8000)}else toast('Save failed')}
 
 /* ---------- firmware ---------- */
