@@ -4,7 +4,7 @@ name: Build & release
 #   - version = VERSION file (major.minor) + next patch number, e.g. v1.1.0, v1.1.1, …
 #   - firmware.bin + version.txt attached to the release (devices' "Install latest")
 #   - the web flasher on GitHub Pages is redeployed
-# Put [skip release] in the commit message to build without releasing.
+# Put [skip release] in the first line of the commit message to build without releasing.
 # Pull requests are built only.
 
 on:
@@ -52,9 +52,10 @@ jobs:
           COMMIT_MSG: ${{ github.event.head_commit.message }}
         run: |
           RELEASE=false
+          SUBJECT="${COMMIT_MSG%%$'\n'*}"   # first line only
           if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
             VERSION="$GITHUB_REF_NAME"; RELEASE=true
-          elif [[ "$GITHUB_EVENT_NAME" != "pull_request" && "$GITHUB_REF" == refs/heads/main && "$COMMIT_MSG" != *"[skip release]"* ]]; then
+          elif [[ "$GITHUB_EVENT_NAME" != "pull_request" && "$GITHUB_REF" == refs/heads/main && "$SUBJECT" != *"[skip release]"* ]]; then
             BASE=$(tr -d ' \n\r' < VERSION)                      # e.g. 1.1
             LAST=$(git tag -l "v${BASE}.*" --sort=-v:refname | head -n1)
             if [[ -z "$LAST" ]]; then PATCH=0; else PATCH=$(( ${LAST##*.} + 1 )); fi

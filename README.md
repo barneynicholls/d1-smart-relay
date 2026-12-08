@@ -144,7 +144,7 @@ Releases are automatic. Every push to `main` makes GitHub Actions:
 3. Publish a GitHub release with `firmware.bin` and `version.txt`. Devices then show **Install v1.1.x** on their Device tab.
 4. Redeploy the web flasher to GitHub Pages.
 
-To start a new minor or major version, change `VERSION` (e.g. to `1.2`). To push without releasing, put `[skip release]` in the commit message. Pull requests are only built.
+To start a new minor or major version, change `VERSION` (e.g. to `1.2`). To push without releasing, put `[skip release]` in the first line of the commit message. Pull requests are only built.
 
 One-time setup: **Settings → Pages → Source: GitHub Actions**.
 
