@@ -37,6 +37,23 @@ It was built to switch Christmas lights but works for anything a relay can switc
 | **D0 → RST** | Needed only for *timed* deep sleep. Some D1 mini versions have a `SLEEP` solder jumper that does this. Without it the board can still deep-sleep, but only a reset or power cycle wakes it. |
 | **J2 / A0** on the battery shield | Bridges the battery to A0 through a 130 kΩ resistor. Enable **Battery monitor** after you solder it. If the voltage reads wrong, adjust **Scale**. |
 
+### Using a MOSFET instead of the relay (DC lights)
+
+For a DC LED string, such as 6 V at 0.5–0.7 A, a logic-level MOSFET is silent, has no coil to power, and saves the relay's ~70–90 mA while the lights are on.
+
+![MOSFET breadboard wiring](docs/mosfet-breadboard.png)
+
+| Part | Value | Why |
+|---|---|---|
+| Q1 | **IRLZ44N** or **IRLB8721** (TO-220) | Logic-level: switches fully on from the D1 mini's 3.3 V output. At 0.7 A it runs barely warm, so no heatsink is needed. |
+| R1 | 100 Ω, D6 → gate | Limits the current spike when the gate charges |
+| R2 | 10 kΩ, gate → GND | Holds the MOSFET off while D6 floats: at boot, during flashing and in deep sleep |
+
+The MOSFET switches the string's **negative** lead (low-side switching). The string's + lead goes straight to +6 V.
+The 6 V supply's 0 V **must** be connected to the D1 mini's G pin. Never connect +6 V to the D1 mini.
+Firmware settings stay the same: pin **D6**, **Active LOW unticked**, pulse 0.
+LED strings don't need a flyback diode. If you later switch a motor or solenoid, add one (e.g. 1N5819) across the load.
+
 ⚠️ **Mains safety:** if the lights run on mains voltage, use a relay module rated for it, keep mains wiring in an enclosure, and never work on it while it is plugged in.
 
 ---
