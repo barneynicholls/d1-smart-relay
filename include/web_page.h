@@ -93,7 +93,7 @@ details summary{cursor:pointer;color:var(--tx2);font-size:14px;padding:12px 0}
 <div class="ticks"><span>00:00</span><span>06:00</span><span>12:00</span><span>18:00</span><span>24:00</span></div>
 </div>
 <div class="grid2">
-<div class="tile"><span class="cap">Battery</span><span class="big" id="batBig">–</span><div class="meter"><i id="batBar" style="width:0"></i></div><span class="xs" id="batTxt">Not monitored</span></div>
+<div class="tile"><span class="cap">Battery</span><span class="big" id="batBig">–</span><div class="meter"><i id="batBar" style="width:0"></i></div><span class="xs" id="batTxt">Reading…</span></div>
 <div class="tile"><span class="cap">Wi-Fi</span><div class="sig"><i id="s1" style="height:9px"></i><i id="s2" style="height:16px"></i><i id="s3" style="height:23px"></i><i id="s4" style="height:30px"></i><span class="big" id="sigTxt" style="font-size:20px;margin-left:8px">–</span></div><span class="xs" id="wifiTxt"></span></div>
 </div>
 </section>
@@ -134,7 +134,7 @@ details summary{cursor:pointer;color:var(--tx2);font-size:14px;padding:12px 0}
 <span class="xs">Rough figures for the ESP8266 alone; a relay coil adds 70–90 mA while on.</span></div>
 <label class="li"><span class="lb">Sleep through “off” hours<span>Unreachable until the next “on” time</span></span><input type="checkbox" class="sw" name="sleepWhenOff"></label>
 <label class="li"><span class="lb">D0 is wired to RST<span>Needed to wake from timed sleep</span></span><input type="checkbox" class="sw" name="deepSleepWired"></label>
-<label class="li"><span class="lb">Watch the battery<span>Needs the shield’s A0 jumper</span></span><input type="checkbox" class="sw" name="batteryMonitor"></label>
+<label class="li"><span class="lb">Low-battery cut-off<span>Switches off and sleeps below the voltage below</span></span><input type="checkbox" class="sw" name="batteryMonitor"></label>
 <label class="li"><span class="lb">Switch off below<span>Protects the 18650</span></span><span style="display:flex;align-items:center;gap:6px"><input class="fld" name="batteryCutoff" type="number" min="2.8" max="4" step="0.05" style="width:84px;text-align:right">V</span></label>
 <details class="li" style="display:block"><summary>Advanced</summary>
 <label class="li"><span class="lb">Transmit power<span>0–20.5 dBm, lower saves a little</span></span><input class="fld" name="txPowerDbm" type="number" min="0" max="20.5" step="0.5" style="width:84px;text-align:right"></label>
@@ -225,7 +225,8 @@ function render(){
  $('#bar').innerHTML=(sc.on<sc.off?seg(sc.on,sc.off):seg(sc.on,1440)+seg(0,sc.off))+(now>=0?`<b style="left:${P(now)}%"></b>`:'');
  $('#bar').style.opacity=sc.enabled?1:.4;
  // battery
- if(s.battery==null){$('#batBig').textContent='–';$('#batBar').style.width=0;$('#batTxt').textContent='Not monitored'}
+ if(s.battery==null){$('#batBig').textContent='–';$('#batBar').style.width=0;
+  $('#batTxt').textContent=s.batteryRaw==null?'Reading…':`No battery on A0 – bridge the shield’s J2 jumper (reads ${s.batteryRaw.toFixed(2)} V)`}
  else{const p=pct(s.battery);$('#batBig').textContent=p+'%';$('#batBar').style.width=p+'%';
   $('#batBar').style.background=p<20?'var(--red)':p<40?'var(--amber)':'var(--green)';$('#batTxt').textContent=s.battery.toFixed(2)+' V'}
  // wifi

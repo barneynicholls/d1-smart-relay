@@ -36,7 +36,7 @@ It was built to switch Christmas lights but works for anything a relay can switc
 |---|---|
 | Relay on **D6** (GPIO12) | Safe at boot. Use **Settings → Relay → Active LOW** if your module turns on when the pin is LOW (most opto-isolated blue modules with an `IN` pin). |
 | **D0 → RST** | Needed only for *timed* deep sleep. Some D1 mini versions have a `SLEEP` solder jumper that does this. Without it the board can still deep-sleep, but only a reset or power cycle wakes it. |
-| **J2 / A0** on the battery shield | Bridges the battery to A0 through a 130 kΩ resistor. Enable **Battery monitor** after you solder it. If the voltage reads wrong, adjust **Scale**. |
+| **J2 / A0** on the battery shield | Solder this jumper closed: it connects the battery to A0 through a 130 kΩ resistor. A0 is always read, and the battery tile shows the charge once the jumper is fitted. Until then it says the jumper isn't bridged. If the voltage reads wrong, adjust **Battery scale** under Settings › Advanced. |
 
 ### Using a MOSFET instead of the relay (DC lights)
 
@@ -115,7 +115,7 @@ Once the “off” time has passed and nobody has used the web page for 5 minute
 It wakes briefly every ~3 hours with the radio off (an ESP8266 limit) and goes straight back to sleep.
 While asleep it **cannot be reached** by the web page or Alexa. To wake it early, remove power for a moment.
 
-**Low battery:** with battery monitoring enabled, the relay switches off and the board sleeps once the cell falls below the cut-off (default 3.30 V).
+**Low battery:** with the low-battery cut-off on (the default) and the J2 jumper fitted, the relay switches off and the board sleeps once the cell falls below the cut-off (default 3.30 V).
 It checks again every hour, or stays asleep until reset if D0→RST isn't wired, and resumes once the cell has recovered (charging via the shield's USB).
 
 Other savings already built in: 80 MHz CPU, reduced Wi-Fi transmit power (adjustable), and no busy loops.

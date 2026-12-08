@@ -27,7 +27,9 @@ struct Settings {
   bool sleepWhenOff = false;    // deep sleep through the scheduled "off" period (needs deepSleepWired)
 
   // --- Battery (Wemos battery shield, J2 "A0" jumper soldered) -----------
-  bool batteryMonitor = false;
+  // The voltage on A0 is always read and shown. This switches the low-battery
+  // cut-off; it does nothing until the jumper is fitted (A0 then reads > 2.5 V).
+  bool batteryMonitor = true;
   float batteryScale = 4.5f;     // volts at ADC full scale (130k shield resistor + D1 mini 220k/100k divider)
   float batteryCutoff = 3.30f;   // below this the relay is switched off and the board sleeps
 

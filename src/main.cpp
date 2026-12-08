@@ -395,7 +395,11 @@ static String statusJson() {
   j += ",\"rssi\":" + String(WiFi.RSSI());
   j += ",\"ip\":\"" + WiFi.localIP().toString() + "\"";
   j += ",\"time\":\"" + String(timeStr) + "\"";
-  j += ",\"battery\":" + (isnan(batteryVolts) ? String("null") : String(batteryVolts, 2));
+  // battery: volts when the J2 (A0) jumper is fitted, else null. batteryRaw: what A0 reads, for diagnosis.
+  bool batOk = !isnan(batteryVolts) && batteryLooksConnected(batteryVolts);
+  j += ",\"battery\":" + (batOk ? String(batteryVolts, 2) : String("null"));
+  j += ",\"batteryRaw\":" + (isnan(batteryVolts) ? String("null") : String(batteryVolts, 2));
+  j += ",\"batteryCutoff\":" + String(settings.batteryMonitor ? "true" : "false");
   j += ",\"heap\":" + String(ESP.getFreeHeap());
   j += ",\"boost\":" + String(boosting ? (boostUntil - millis()) / 1000 : 0);
   j += ",\"github\":\"" + jsonEscape(githubStatus) + "\"";
@@ -695,10 +699,11 @@ void setup() {
   if (rtc.sleepRemainingS > 0 && ESP.getResetInfoPtr()->reason == REASON_DEEP_SLEEP_AWAKE) sleepNextChunk();
   rtc.sleepRemainingS = 0;
 
-  // 2) Protect the 18650 from over-discharge.
+  // 2) Read the battery on A0 (always, for the UI) and, if the cut-off is on,
+  //    protect the 18650 from over-discharge.
+  batteryVolts = readBattery();
   if (settings.batteryMonitor) {
-    float v = readBattery();
-    batteryVolts = v;
+    float v = batteryVolts;
     float threshold = settings.batteryCutoff + (rtc.lowBattery ? 0.15f : 0.0f);  // hysteresis
     if (batteryLooksConnected(v) && v < threshold) {
       Serial.printf("Battery low (%.2f V)\n", v);
@@ -780,13 +785,13 @@ void loop() {
     if (shouldBoost != boosting) applyPowerMode();
   }
 
-  // Battery check once a minute (ADC reads can upset Wi-Fi if done too often).
+  // Battery reading once a minute (ADC reads can upset Wi-Fi if done too often).
   static uint32_t lastBattery = 0;
-  if (settings.batteryMonitor && millis() - lastBattery >= 60000) {
+  if (millis() - lastBattery >= 60000) {
     lastBattery = millis();
     float v = readBattery();
     batteryVolts = v;
-    if (batteryLooksConnected(v) && v < settings.batteryCutoff) {
+    if (settings.batteryMonitor && batteryLooksConnected(v) && v < settings.batteryCutoff) {
       setRelay(false, "low battery");
       rtc.lowBattery = 1;
       enterDeepSleep(LOW_BATTERY_RECHECK_S);
