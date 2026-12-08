@@ -13,13 +13,13 @@
 #include <ESPAsyncWebServer.h>
 #include <LittleFS.h>
 #include <WiFiClientSecureBearSSL.h>
-#include <WiFiManager.h>
 #include <fauxmoESP.h>
 #include <time.h>
 
 #include "settings.h"
 #include "version.h"
 #include "web_page.h"
+#include "wifi_setup.h"
 
 // ---------------------------------------------------------------------------
 // Constants
@@ -556,15 +556,8 @@ static String slugify(const char *s) {
 }
 
 static void connectWifi() {
-  WiFi.mode(WIFI_STA);
-  WiFi.hostname(hostName);
-
-  WiFiManager wm;
-  wm.setConfigPortalTimeout(300);  // give up after 5 min to save battery
-  wm.setConnectTimeout(20);
-  wm.setHostname(hostName.c_str());
-  wm.setTitle("D1 Smart Relay");
-  if (!wm.autoConnect("D1-Relay-Setup")) {
+  // Setup hotspot gives up after 5 min to save battery.
+  if (!wifiConnectOrPortal(hostName, 300)) {
     Serial.println("No Wi-Fi; retrying later");
     if (settings.deepSleepWired) {
       rtc.lowBattery = 0;
@@ -715,8 +708,7 @@ void loop() {
   if (pendingWifiReset) {
     pendingWifiReset = false;
     delay(200);
-    WiFiManager wm;
-    wm.resetSettings();
+    wifiForget();
     ESP.restart();
   }
   if (rebootAt && (int32_t)(millis() - rebootAt) >= 0) ESP.restart();
