@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>D1 Smart Relay – Web Flasher</title>
+  <script type="module" src="https://unpkg.com/esp-web-tools@10/dist/web/install-button.js?module"></script>
+  <style>
+    body { font: 16px/1.5 system-ui, sans-serif; max-width: 640px; margin: 40px auto; padding: 0 16px; color: #222; }
+    h1 { margin-bottom: 4px; } .v { color: #777; margin-top: 0; }
+    ol li { margin-bottom: 8px; } code { background: #f2f2f2; padding: 1px 5px; border-radius: 4px; }
+    .box { border: 1px solid #ddd; border-radius: 12px; padding: 20px; margin: 20px 0; text-align: center; }
+  </style>
+</head>
+<body>
+  <h1>D1 Smart Relay</h1>
+  <p class="v">Firmware <span id="ver"></span> for the Wemos D1 mini (ESP8266)</p>
+
+  <div class="box">
+    <esp-web-install-button manifest="manifest.json">
+      <span slot="unsupported">Your browser can’t flash devices. Use Chrome or Edge on a computer.</span>
+      <span slot="not-allowed">This page must be opened over HTTPS.</span>
+    </esp-web-install-button>
+  </div>
+
+  <ol>
+    <li>Plug the D1 mini into this computer with a USB <em>data</em> cable.</li>
+    <li>Click <b>Connect</b> and choose the serial port (often “USB-SERIAL CH340”). If nothing shows up, install the
+      <a href="https://www.wch-ic.com/downloads/CH341SER_EXE.html">CH340 driver</a>.</li>
+    <li>On first install, tick <b>erase device</b>.</li>
+    <li>When it finishes, join the Wi-Fi network <code>D1-Relay-Setup</code> on your phone and pick your home Wi-Fi.</li>
+    <li>Open <code>http://christmas-lights.local</code> (or the IP address your router shows) to control it.</li>
+  </ol>
+  <p>Already installed? Updates can be done over Wi-Fi from the device’s own page: <i>Firmware &amp; tools → Install latest</i>.</p>
+  <script>fetch('manifest.json').then(r => r.json()).then(m => document.getElementById('ver').textContent = m.version);</script>
+</body>
+</html>

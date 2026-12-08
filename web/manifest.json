@@ -1,0 +1,11 @@
+{
+  "name": "D1 Smart Relay",
+  "version": "__VERSION__",
+  "new_install_prompt_erase": true,
+  "builds": [
+    {
+      "chipFamily": "ESP8266",
+      "parts": [{ "path": "firmware.bin", "offset": 0 }]
+    }
+  ]
+}
