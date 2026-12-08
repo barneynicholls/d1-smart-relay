@@ -101,7 +101,7 @@ details summary{cursor:pointer;color:var(--tx2);font-size:14px;padding:12px 0}
 <!-- ============ SETTINGS ============ -->
 <section class="view" id="v-settings">
 <header style="justify-content:flex-start"><a class="ib" href="#control" aria-label="Back"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></a><h1>Settings</h1></header>
-<form id="cfg" onsubmit="return save(event)" oninput="dirty()" onchange="dirty()">
+<form id="cfg" style="padding-bottom:84px" onsubmit="return save(event)" oninput="dirty()" onchange="dirty()">
 <h2>Device</h2><div class="list">
 <label class="li col"><span class="k">Name · also what you say to Alexa</span><input class="fld" name="deviceName" maxlength="32" required></label>
 <label class="li col"><span class="k">Password (user “admin”)</span><input class="fld" name="password" type="password" maxlength="32" autocomplete="new-password"></label>
@@ -271,7 +271,7 @@ function dirty(){if(!cfg)return;const a=JSON.parse(snap),b=values();let n=0;for(
 async function loadCfg(){
  try{cfg=await (await fetch('/rest/config',{cache:'no-store'})).json()}catch(e){toast('Could not load settings');return}
  for(const k in cfg){const e=F.elements[k];if(!e||!e.name)continue;if(e.type=='checkbox')e.checked=cfg[k];else e.value=cfg[k]}
- F.password.value='';F.password.placeholder=cfg.hasPassword?'Set – leave blank to keep it':'Not set – anyone on your Wi-Fi can control it';
+ F.password.value='';F.password.placeholder=cfg.hasPassword?'Set – leave blank to keep it':'Not set – open to anyone on your Wi-Fi';
  F.clearPassword.checked=false;$('#clearRow').style.display=cfg.hasPassword?'':'none';
  F.on.value=hm(cfg.onMinute);F.off.value=hm(cfg.offMinute);
  F.tzSel.value=TZ.some(t=>t[1]==cfg.tz)?cfg.tz:'';$('#tzRow').style.display=F.tzSel.value?'none':'';
